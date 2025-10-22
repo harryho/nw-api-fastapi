@@ -1,0 +1,73 @@
+name: CI-CD
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+env:
+  POETRY_VERSION: 1.8.3
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Poetry
+        uses: abatilo/actions-poetry@v2
+        with:
+          poetry-version: ${{ env.POETRY_VERSION }}
+      - name: Configure Poetry
+        run: poetry config virtualenvs.create true
+      - name: Install Dependencies
+        run: poetry install
+      - name: Lint
+        run: poetry run make lint
+      - name: Tests
+        run: |
+          poetry run pytest -m "unit or integration"
+          poetry run pytest -m e2e --maxfail=1 --disable-warnings
+      - name: Security Scan
+        run: poetry run bandit -q -r app
+
+  build-deploy:
+    needs: lint-test
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Login to ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Poetry
+        uses: abatilo/actions-poetry@v2
+        with:
+          poetry-version: ${{ env.POETRY_VERSION }}
+      - name: Install Dependencies
+        run: poetry install --only main
+      - name: Build Image
+        run: |
+          docker build -t ${{ secrets.ECR_REPOSITORY }}:$GITHUB_SHA .
+          docker tag ${{ secrets.ECR_REPOSITORY }}:$GITHUB_SHA ${{ steps.login-ecr.outputs.registry }}/${{ secrets.ECR_REPOSITORY }}:$GITHUB_SHA
+      - name: Push Image
+        run: docker push ${{ steps.login-ecr.outputs.registry }}/${{ secrets.ECR_REPOSITORY }}:$GITHUB_SHA
+      - name: CDK Deploy
+        run: |
+          npm install -g aws-cdk
+          poetry run cdk deploy ${{ secrets.CDK_STACK_NAME }} --require-approval never

@@ -1,0 +1,30 @@
+version: "3.9"
+
+services:
+  api:
+    build: ..
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      PROJECT_NAME: "Northwind API"
+      ENVIRONMENT: local
+      DATABASE_URL: "postgresql+asyncpg://postgres:YourStrong%40Passw0rd@northwind-db:5432/northwind"
+      JWT_SECRET_KEY: change-me
+      LOG_LEVEL: INFO
+    depends_on:
+      - northwind-db
+
+  northwind-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: YourStrong@Passw0rd
+      POSTGRES_DB: northwind
+    ports:
+      - "5432:5432"
+    volumes:
+      - northwind-data:/var/lib/postgresql/data
+
+volumes:
+  northwind-data:

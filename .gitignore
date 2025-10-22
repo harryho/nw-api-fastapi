@@ -1,0 +1,41 @@
+# Byte-compiled / cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# Dependency caches
+.poetry/
+.pytest_cache/
+.mypy_cache/
+.cache/
+
+# Coverage outputs
+.coverage
+coverage.xml
+htmlcov/
+
+# Logs
+*.log
+
+# IDE / editor settings
+.vscode/
+.idea/
+
+# OS-specific clutter
+.DS_Store
+Thumbs.db
