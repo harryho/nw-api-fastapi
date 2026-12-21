@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Northwind FastAPI microservices for categories, products, suppliers"
 authors = ["Your Name <you@example.com>"]
 readme = "README.md"
-license = "MIT"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
 packages = [{ include = "app" }]
 
 [tool.poetry.dependencies]
